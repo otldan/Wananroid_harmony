@@ -1,3 +1,4 @@
+import { ArticleDataSource, articleKey } from '../../model/ArticleDataSource'
 import {  ArticleList } from '../../model/Article'
 import Api from '../../net/Api';
 import { LoadState, PageLoading } from '../../widgets/PageLoading';
@@ -13,11 +14,16 @@ export struct SquareListPage {
   @State loadState: LoadState = LoadState.LOADING;
   @State showLoading: boolean = false;
   cid: number = 0
-  @State articleList: ArticleItemBean[] = []
+  private articleSource: ArticleDataSource = new ArticleDataSource();
+  @State @Watch('onArticlesChanged') articleList: ArticleItemBean[] = []
   @State page: number = 0
   private scroller: Scroller = new Scroller();
   private refreshConfig = new PullToRefreshConfigurator();
   private more: boolean = true;
+
+  private onArticlesChanged(): void {
+    this.articleSource.reload(this.articleList);
+  }
 
   aboutToAppear(): void {
     this.getData()
@@ -111,7 +117,7 @@ export struct SquareListPage {
   @Builder
   private ArticleList(){
     List({scroller:this.scroller}){
-      ForEach(this.articleList, (item: ArticleItemBean) => {
+      LazyForEach(this.articleSource, (item: ArticleItemBean) => {
         ListItem() {
           ArticleItem({
             articleBean:item,
@@ -128,7 +134,7 @@ export struct SquareListPage {
             }
           })
         }
-      })
+      }, articleKey)
     }.width('100%')
     .height('100%')
     .listDirection(Axis.Vertical)
