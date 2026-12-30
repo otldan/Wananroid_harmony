@@ -1,3 +1,4 @@
+import { ArticleDataSource, articleKey } from '../../model/ArticleDataSource'
 import { PullToRefresh, PullToRefreshConfigurator } from '@ohos/pulltorefresh'
 import { ArticleItemBean } from '../../model/ArtcleItemBean'
 import { Pair } from '../../model/Pair'
@@ -22,9 +23,14 @@ export struct AccountPage {
   @State selectTrees: Pair<Tree | undefined, Tree | undefined> = { first: undefined, second: undefined };
   private page: number = 1;
   private more: boolean = true;
-  @State dataList: ArticleItemBean[] = [];
+  private articleSource: ArticleDataSource = new ArticleDataSource();
+  @State @Watch('onArticlesChanged') dataList: ArticleItemBean[] = [];
   private scroller: Scroller = new Scroller();
   private refreshConfig = new PullToRefreshConfigurator();
+
+  private onArticlesChanged(): void {
+    this.articleSource.reload(this.dataList);
+  }
 
   aboutToAppear(): void {
     this.refreshConfig.setHasRefresh(false)
@@ -264,7 +270,7 @@ export struct AccountPage {
   @Builder
   private ArticleList() {
     List({ scroller: this.scroller }) {
-      ForEach(this.dataList, (item: ArticleItemBean) => {
+      LazyForEach(this.articleSource, (item: ArticleItemBean) => {
         ListItem() {
           ArticleItem({
             articleBean: item,
@@ -281,7 +287,7 @@ export struct AccountPage {
             }
           })
         }
-      })
+      }, articleKey)
     }
     .width('100%')
     .height('100%')

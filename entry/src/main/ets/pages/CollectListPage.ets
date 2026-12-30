@@ -1,3 +1,4 @@
+import { ArticleDataSource, articleKey } from '../model/ArticleDataSource'
 import { ArticleItemBean } from '../model/ArtcleItemBean'
 import Api from '../net/Api'
 import { LoadState, PageLoading } from '../widgets/PageLoading'
@@ -17,7 +18,8 @@ import CollectUtils from '../utils/CollectUtils'
 struct CollectListPage {
   @State loadState: LoadState = LoadState.LOADING;
   @State showLoading: boolean = false;
-  @State data: ArticleItemBean[] = [];
+  private articleSource: ArticleDataSource = new ArticleDataSource();
+  @State @Watch('onArticlesChanged') data: ArticleItemBean[] = [];
   private scroller: Scroller = new Scroller();
   private refreshConfig = new PullToRefreshConfigurator();
   private page: number = 1;
@@ -25,6 +27,10 @@ struct CollectListPage {
   private params: ArtcleParams = (router.getParams() as ArtcleParams)
 
 
+
+  private onArticlesChanged(): void {
+    this.articleSource.reload(this.data);
+  }
 
   aboutToAppear(): void {
     this.getData()
@@ -131,7 +137,7 @@ struct CollectListPage {
   @Builder
   private ArticleList(){
   List({scroller:this.scroller}){
-    ForEach(this.data, (item: ArticleItemBean) => {
+    LazyForEach(this.articleSource, (item: ArticleItemBean) => {
       ListItem() {
         ArticleItem({
           articleBean:item,
@@ -148,7 +154,7 @@ struct CollectListPage {
           }
         })
       }
-    })
+    }, articleKey)
   }.width('100%')
   .height('100%')
   .listDirection(Axis.Vertical)
